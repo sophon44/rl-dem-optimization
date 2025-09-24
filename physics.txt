@@ -1,0 +1,362 @@
+
+
+\section*{Chapter 2: Physical models in Rocky}
+
+This chapter is a general guide for most of the models currently implemented in Rocky. For specific information about the fluid coupling models included in Rocky, please see the DEM-CFD Coupling Technical Manual.
+
+\subsection*{2.1. Contact force models}
+
+The contact forces in any DEM code (including Rocky) consist of the following two parts:
+- Forces normal-to-contact plane
+- Forces tangent-to-contact plane
+
+For spherical particles, the contact plane is perpendicular to the line that connects the centers of two spheres. In the case of particle-to-boundary contact, the line connects the center of a sphere and the closest point of a triangle making up a boundary. For non-round particles, the algorithm for determining a contact plane is more complex; it involves calculating one of any of the following:
+- The closest points of two particles.
+- The closest points of a particle and triangle.
+- The two points with the maximum overlap distance in the case of a physical contact.
+
+The contact plane is a plane perpendicular to the line connecting these closest points. The descriptions for the normal and tangential force calculations used in Rocky, as well as the models used by these forces are presented below.
+
+\subsection*{2.1.1. Normal force models}
+
+A normal force model for a DEM simulation has two major requirements. First, the force has to be a repulsive one. Second, the normal contact force model has to allow significant energy dissipation since a granular medium is an extremely dissipative system. A number of models have been proposed for these purposes. The models implemented in Rocky are discussed below.
+
+\subsection*{2.1.1.1. Hysteretic linear spring model}
+
+This model, first proposed by Walton \& Braun [19] (p. 110), was referred to as linear hysteresis model in previous versions of Rocky. This elastic-plastic (repulsive and dissipative) normal contact model allows simulation of the plastic energy dissipation on a contact without introducing the overhead of long simulation times.
+
+In addition, since no viscous damping term is used, the energy dissipation is not dependent on the relative velocities of neighboring particles, making the energy dissipation insensitive to other con-
+tacts. An additional advantage of this model is that compressible materials can be accurately modeled due to the fact that the contact forces can be almost zero even at residual overlaps.
+
+The hysteretic linear spring model is implemented in Rocky in an incremental way, as described by the following set of equations:
+$$
+\begin{gather*}
+F_{n}^{t}= \begin{cases}\min \left(K_{n l} s_{n}^{t}, F_{n}^{t-\Delta t}+K_{n u} \Delta s_{n}\right) & \text { if } \Delta s_{n} \geq 0 \\
+\max \left(F_{n}^{t-\Delta t}+K_{n u} \Delta s_{n}, \lambda K_{n l} s_{n}^{t}\right) & \text { if } \Delta s_{n}<0\end{cases}  \tag{2.1}\\
+\Delta s_{n}=s_{n}^{t}-s_{n}^{t-\Delta t} \tag{2.2}
+\end{gather*}
+$$
+where:
+- $F_{n}^{t}$ and $F_{n}^{t-\Delta t}$ are the normal elastic-plastic contact forces at the current time $t$ and at the previous time $t-\Delta t$, respectively, where $\Delta t$ is the timestep.
+- $\Delta s_{n}$ is the change in the contact normal overlap during the current time. It is assumed to be positive as particles approach each other and negative when they separate. $s_{n}^{t}$ and $s_{n}^{t-\Delta t}$ are the normal overlap values at the current and at the previous time, respectively.
+- $K_{n l}$ and $K_{n u}$ are the values of loading and unloading contact stiffnesses, respectively.
+- $\lambda$ is a dimensionless small constant. Its value in Rocky is 0.001 . The part of the expression in which this constant is active ensures that, during the unloading, the normal force will return to zero when the overlap decreases to zero.
+
+A typical cycle of loading/unloading is depicted in Figure 2.1: Schematics of a typical normal forceoverlap response for the hysteretic linear spring model. (p. 14). Between points $A$ and $B$, we have the loading process, in which the normal force overlap increases linearly with slope $K_{n l}$. After reaching the maximum overlap, the unloading follows a steeper line between points $B$ and $C$, in which the slope is $K_{n u}$. The plastic deformation for the contact only exists during the contact, so any residual deformation is forgotten after the contact ceases. The energy dissipated in the collision is numerically equal to the shaded area in the force-deformation diagram of Figure 2.1: Schematics of a typical normal force-overlap response for the hysteretic linear spring model. (p. 14).
+
+Figure 2.1: Schematics of a typical normal force-overlap response for the hysteretic linear spring model.
+![](https://cdn.mathpix.com/cropped/2025_04_11_0935ea950d9430649072g-014.jpg?height=658&width=907&top_left_y=1834&top_left_x=243)
+![](https://cdn.mathpix.com/cropped/2025_04_11_0935ea950d9430649072g-014.jpg?height=662&width=565&top_left_y=1824&top_left_x=1252)
+
+The loading and unloading stiffnesses are defined by the particle size, the bulk Young's modulus, and by the restitution coefficient of contacting materials, the last two of which the user inputs into Rocky. The coefficient of restitution $\varepsilon$ in Rocky is a measure of energy dissipation for the contacting pair of materials. For the contact of two particles, or of a particle with a boundary, the loading and unloading equivalent stiffnesses are defined, respectively, as:
+$$
+\frac{1}{K_{n l}}=\left\{\begin{array}{lc}
+\frac{1}{K_{n l p_{1}}}+\frac{1}{K_{n l p_{2}}} & \text { for particle to particle contact } \\
+\frac{1}{K_{n l p}}+\frac{1}{K_{n l b}} & \text { for particle-boundary contact }
+\end{array}, \begin{array}{c}
+K_{n u}=\frac{K_{n l}}{\varepsilon^{2}} \tag{2.4}
+\end{array}\right.
+$$
+where subscripts 1 and 2 identify the two contacting particles. The individual stiffnesses associated to a particle and to a boundary are computed, respectively, as:
+$$
+\begin{align*}
+& K_{n l, p}=E_{p} L  \tag{2.5}\\
+& K_{n l, b}=E_{b} L \tag{2.6}
+\end{align*}
+$$
+where:
+- $E_{p}$ is the particle material's bulk Young's modulus or elastic modulus, which the user can input in the corresponding material's editor panel. Note : A value of $1.0 \times 10^{8} \mathrm{~Pa}$ for the particle bulk Young's modulus is a reasonable number for most particle sizes.
+- $E_{b}$ is the boundary material's Young's modulus, which is also a user input.
+- $L$ is the particle size.
+
+In long-term contacts, for instance, among particles in a stockpile, the hysteretic linear spring model can give rise to oscillations of very small amplitudes on the normal force and on the overlap. Although these oscillations are barely noticeable, this phenomenon can prevent the particles from reaching a state of absolute repose. Because of this, an additional mechanism of energy dissipation was introduced in Rocky, in order to dissipate spurious oscillations in long-term contacts. Note that this force does not act during regular collisions, therefore, the energy dissipation specified by the restitution coefficient will not be altered at all by this force on those collisions. This mechanism consists in the addition of a viscous force which is only activated during secondary loading cycles on long-term contacts. That additional force is defined in a similar fashion to that of the dissipative part of the contact force on the Equation 2.8 (p. 16) model:
+$$
+\begin{equation*}
+F_{n, v}=C_{n} \dot{s}_{n} \tag{2.7}
+\end{equation*}
+$$
+where $\dot{s}_{n}$ is the time derivative of the normal overlap and $C_{n}$ is the damping coefficient, defined as in Equation 2.10 (p.16). The value of the damping ratio $\eta$ needed in that equation can be specified by the user in the Advanced sub-tab of the Solver panel, in which it is listed as Damping Ratio for Hysteretic Linear Spring Model. Allowed values for this parameter are in the range from 0 to 1 . Note that the higher the value of the damping ratio, the faster will be the dissipation of oscillations.
+
+Two models of tangential forces are compatible with the hysteretic linear spring model: the Linear spring Coulomb limit model (p. 18) model and the Coulomb limit model (p.19) model. Moreover, it works only with two built-in adhesive models in Rocky: the Constant adhesive force model (p.21) model, and the Linear adhesive force model (p. 22) model.
+
+\subsection*{2.1.1.2. Linear spring-dashpot model}
+
+The linear spring-dashpot model was referred to as linear elastic viscous model in previous versions of Rocky. This phenomenological model, first proposed in the seminal paper of Cundall \& Strack
+[24] ( $p .110$ ), is widely used in DEM, mainly because of its simplicity. The normal contact force in this model is composed of a linear elastic repulsive force and a damping force, that is:
+$$
+\begin{equation*}
+F_{n}=K_{n l} \dot{S}_{n}+C_{n} \dot{s}_{n} \tag{2.8}
+\end{equation*}
+$$
+where:
+- $K_{n l}$ is the normal contact stiffness, defined previously for the linear hysteretic spring model in Equation 2.3 (p. 15).
+- $C_{n}$ is the normal damping coefficient.
+- $s_{n}$ is the contact normal overlap.
+- $\dot{s}_{n}$ is the time derivative of the contact normal overlap.
+
+The energy dissipation in the linear spring-dashpot model is viscous in nature and due exclusively to the damping force term in Equation 2.8 (p.16). The value of the normal damping coefficient $C_{n}$ can be determined in a way that the viscous energy dissipation matches the energy dissipation of an inelastic collision, determined in turn by the value of the coefficient of restitution. In order to do that, the damping coefficient is defined in Rocky as follows:
+$$
+\begin{equation*}
+C_{n}=2 \eta \sqrt{m^{*} K_{n l}} \tag{2.9}
+\end{equation*}
+$$
+where:
+- $\eta$ is the damping ratio, a dimensionless parameter whose value is related to the restitution coefficient (see below).
+- $m^{*}$ is the effective or equivalent mass for the contact, defined as:
+$$
+\frac{1}{m^{*}}=\left\{\begin{array}{cl}
+\frac{1}{m_{1}}+\frac{1}{m_{2}} & \text { for particle to particle contact }  \tag{2.10}\\
+\frac{1}{m} & \text { for particle-boundary contact }
+\end{array}\right.
+$$
+where $m_{1}$ and $m_{2}$ are the masses of the contacting particles, whereas $m$ is the mass of the particle in contact with a boundary.
+
+In general, there will be one value of the damping ratio $\eta$ for which the energy dissipation on a collision event modeled with the linear spring-dashpot will replicate the energy dissipation predicted by the coefficient of restitution. Note that the coefficient of restitution is considered in Rocky to be a property of the interaction between two materials. The functional relationship between the damping ratio and the coefficient of restitution, derived from that condition, is:
+$$
+\varepsilon=\left\{\begin{array}{ll}
+\exp \left[-\frac{\eta}{\sqrt{1-\eta^{2}}}\left(\pi-\arctan \frac{2 \eta \sqrt{1-\eta^{2}}}{1-2 \eta^{2}}\right)\right] & \text { if } 0 \leq \eta \leq \frac{1}{\sqrt{2}}  \tag{2.11}\\
+\exp \left[-\frac{\eta}{\sqrt{1-\eta^{2}}} \arctan \frac{2 \eta \sqrt{1-\eta^{2}}}{2 \eta^{2}-1}\right.
+\end{array}\right] \quad \text { if } \frac{1}{\sqrt{2}} \leq \eta \leq 1 .
+$$
+
+As can be seen in Figure 2.2: Graph of the relationship between the damping ratio $\eta$ and the restitution coefficient $\varepsilon$. (p. 17), Equation 2.11 (p.16) defines the restitution coefficient $\varepsilon$ as a monotonic function of the damping ratio $\eta$. Since the inverse of this function cannot be determined analytically, Equation 2.11 (p.16) is solved numerically in Rocky in order to find the value of $\eta$ that corresponds to the value of $\varepsilon$ prescribed by the user.
+
+Figure 2.2: Graph of the relationship between the damping ratio $\eta$ and the restitution coefficient $\varepsilon$.
+![](https://cdn.mathpix.com/cropped/2025_04_11_0935ea950d9430649072g-017.jpg?height=714&width=1286&top_left_y=299&top_left_x=452)
+
+Equation 2.11 (p.16) was derived originally by Schwager \& Poschel [17] (p. 109), considering that the end of a collision happens when the contact normal force decreases to zero. It is common in DEM to see the use of a simpler expression for the relation between $\varepsilon$ and $\eta$, derived from the condition that the end of a collision occurs at a later time, when the deformation returns to zero. It is easy to show, however, that the normal force given by Equation 2.8 (p. 16) turns negative at that time. Since a negative normal contact force is an attractive one, the assumption of a purely repulsive contact force is contradicted by that practice. On the other hand, Equation 2.11 (p. 16) is totally consistent with that assumption and for that reason it was adopted in Rocky.
+
+Although the linear spring-dashpot model is popular in DEM formulations, it tends to be less accurate than the hysteretic linear spring model because energy dissipation in the real world is plastic rather than viscous. Its accuracy drops especially when particles have simultaneous multiple contacts, since the amount of viscous dissipation is accurate only for single contacts.
+
+The linear spring-dashpot model works with the constant adhesive force (p.21) model and the linear adhesive force ( p .22 ) model, as well as the linear spring Coulomb limit model (p.18) and the Coulomb limit (p.19) model for tangential forces.
+
+\subsection*{2.1.1.3. Hertzian spring-dashpot model}
+
+The Hertzian spring-dashpot model is similar to the linear spring-dashpot model. The main difference is that both the elastic and the damping components of the normal force are nonlinear functions of the overlap in the Hertzian model. The elastic part is based in the classical contact theory developed by Hertz in the late nineteenth century [25] (p. 110).
+
+The form of the Hertzian spring-dashpot model implemented in Rocky can be written as:
+$$
+\begin{equation*}
+F_{n}=\hat{K}_{H} S_{n}^{\frac{3}{2}}+\hat{C}_{H} S_{n}^{\frac{1}{4}} \dot{S}_{n} \tag{2.12}
+\end{equation*}
+$$
+in which the stiffness coefficient $\hat{K}_{H}$ is defined as:
+$$
+\begin{equation*}
+\hat{K}_{H}=\frac{4}{3} E^{*} \sqrt{R^{*}} \tag{2.13}
+\end{equation*}
+$$
+where:
+- $E^{*}$ is the reduced Young's modulus, defined by the expression
+$$
+\begin{equation*}
+\frac{1}{E^{*}}=\frac{1-v_{1}^{2}}{E_{1}}+\frac{1-v_{2}^{2}}{E_{2}} \tag{2.14}
+\end{equation*}
+$$
+in which $E_{1}$ and $E_{2}$ are the Young's moduli of the two contacting particles or the particle and the boundary, depending on the contact type. Moreover, $v_{1}$ and $v_{2}$ are the respective Poisson's ratios.
+- $R^{*}$ is the effective or equivalent radius, defined by the expression:
+$$
+\frac{1}{R^{*}}=\left\{\begin{array}{cl}
+\frac{2}{L_{1}}+\frac{2}{L_{2}} & \text { for particle to particle collision }  \tag{2.15}\\
+\frac{2}{L} & \text { for particle-boundary collision }
+\end{array}\right.
+$$
+in which $L_{1}$ and $L_{2}$ are the sizes of the contacting particles in a particle-particle collision, whereas $L$ is the size of the particle in a particle-boundary collision.
+
+Following the practice proposed initially by Tsuji et al. [18] (p. 110), the damping coefficient for the Hertzian model in Rocky is defined in a similar fashion as for the linear spring-dashpot model:
+$$
+\begin{equation*}
+\hat{C}_{H}=2 \eta_{H} \sqrt{m^{*} \hat{K}_{H}} \tag{2.16}
+\end{equation*}
+$$
+where $m^{*}$ is the effective mass, defined previously in Equation 2.10 (p. 16), and $\eta_{H}$ is the damping ratio for the Hertzian spring-dashpot model. Antypov \& Elliott [23] (p. 110) demonstrated that considering appropriate variable transformations, the solution for a movement equation based on the Hertzian model can be mapped onto the solution of an equivalent equation based on the linear spring-dashpot model. That equivalence is possible only if the damping coefficient for the Hertzian model is defined as:
+$$
+\begin{equation*}
+\eta_{H}=\frac{\sqrt{5}}{2} \eta \tag{2.17}
+\end{equation*}
+$$
+where $\eta$ is the same damping ratio used in the linear spring-dashpot model. In Rocky, the value of $\eta$ is determined solving and then using the resulting value in to obtain $\eta_{H}$. This guarantees that no matter whether the linear spring-dashpot or the Hertzian model is used, the viscous energy dissipation in a collision event is equal to the one specified through the coefficient of restitution.
+
+The Hertzian spring-dashpot model works with all three models available for tangential forces, namely, the linear spring Coulomb limit (p.18) model, the Coulomb limit (p. 19) model, and the Mindlin-Deresiewicz (p. 20) model. Moreover, it works with all built-in adhesive models in Rocky, namely the constant adhesive force (p.21) model, the linear adhesive force (p.22) model, and the JKR adhesive force (p. 23) model.
+
+\subsection*{2.1.2.Tangential force models}
+
+The models used in Rocky to calculate the tangential components of the contact forces are described below.
+
+\subsection*{2.1.2.1. Linear spring Coulomb limit model}
+
+The tangential force in this model is elastic-frictional. If the tangential force were considered purely elastic, its value at time $t$ would be given by:
+$$
+\begin{equation*}
+\mathbf{F}_{\tau, e}^{t}=\mathbf{F}_{\tau}^{t-\Delta t}-K_{\tau} \Delta \mathbf{s}_{\tau} \tag{2.18}
+\end{equation*}
+$$
+where:
+- $\mathbf{F}_{\tau}^{t-\Delta t}$ is the value of the tangential force at the previous time. Note that the minus sign in this equation arises from the fact that the tangential force always opposes to the tangential displacement.
+- $\Delta \mathbf{s}_{\tau}$ is the tangential relative displacement of the particles during the timestep.
+- $K_{\tau}$ is the tangential stiffness defined as:
+$$
+\begin{equation*}
+K_{\tau}=r_{K} K_{n l} \tag{2.19}
+\end{equation*}
+$$
+where $K_{n l}$ is the loading normal stiffness defined in Equation 2.3 (p.15) and $r_{K}$ is a user-defined parameter listed as Tangnetial Stiffness Ratio in the corresponding materials interaction editor panel.
+
+In this model, however, the tangential force cannot exceed the Coulomb's limit. Therefore, the complete expression for the tangential force is:
+$$
+\begin{equation*}
+\mathbf{F}_{\tau}^{t}=\min \left(\left|\mathbf{F}_{\tau, e}^{t}\right|, \mu F_{n}^{t}\right) \frac{\mathbf{F}_{\frac{1}{t} t e}^{\left|F_{\tau, e}^{t}\right|}}{} \tag{2.20}
+\end{equation*}
+$$
+where:
+- $F_{n}^{t}$ is the contact normal force at time $t$.
+- $\mu$ is the friction coefficient, defined as:
+$$
+\mu=\left\{\begin{array}{l}
+\mu_{s} \text { if no sliding takes place at the contact }  \tag{2.21}\\
+\mu_{d} \text { if sliding does takes place at the contact }
+\end{array}\right.
+$$
+in which $\mu_{s}$ and $\mu_{d}$ are, respectively, the static and the dynamic friction coefficients. These are properties that the user can define in the corresponding materials interaction editor panel in Rocky.
+
+The sliding is considered to be taking place on the contact the first time the magnitude of the tangential force $\left|\mathbf{F}_{\tau, e}^{t}\right|$ exceeds the limit of $\mu_{s} F_{n}^{t}$. Once that force falls below the value of $\mu_{s} F_{n}^{t}$, the contact is considered non-sliding again.
+
+This tangential model works with all three normal contact models in Rocky.
+
+\subsection*{2.1.2.2. Coulomb limit model}
+
+This is the simplest tangential force model implemented in Rocky. The tangential force according to this model is given by:
+$$
+\begin{equation*}
+\mathbf{F}_{\tau}=-\mu F_{n} \frac{\dot{s}_{\tau}}{\left|s_{\tau}\right|} \tag{2.22}
+\end{equation*}
+$$
+where:
+- $\mu$ is the friction coefficient defined in Equation 2.21 (p. 19).
+- $F_{n}$ is the normal force at the contact.
+- $\dot{s}_{\tau}$ is the tangential component of the relative velocity vector.
+
+The condition of sliding considered for this model is based on the tangential component of the relative velocity. If that component is below $v_{\tau, \text { lim }}$, the contact is considered non-sliding. In the current version of Rocky, the value of $v_{\tau, \text { lim }}$ is set to $0.001 \mathrm{~m} / \mathrm{s}$.
+
+The Coulomb limit model works with all three types of normal forces models, i.e., the Hysteretic linear spring model (p.13) model, the Linear spring-dashpot model (p.15) model and the Hertzian spring-dashpot model (p. 17) model.
+
+\subsection*{2.1.2.3. Mindlin-Deresiewicz model}
+
+This model is new to Rocky as of v4.1. The tangential force in this model is given by the expressions:
+$$
+\begin{gather*}
+F_{\tau}=-\mu F_{n}\left(1-\zeta^{\frac{3}{2}}\right) \frac{s_{\tau}}{\left|s_{\tau}\right|}+\eta_{\tau} \sqrt{\frac{6 \mu m^{*} F_{n}}{s_{\tau, \text { max }}}} \zeta^{\frac{1}{4}} \dot{S}_{\tau}  \tag{2.23}\\
+\zeta=1-\frac{\min \left(s_{s} \mid s_{\tau, \text { max }}\right)}{s_{\tau, \text { max }}} \tag{2.24}
+\end{gather*}
+$$
+where:
+- $\mu$ is the friction coefficient, defined in Equation 2.21 (p. 19).
+- $F_{n}$ is the normal force.
+- $s_{\tau}$ is the tangential relative displacement at the contact.
+- $\dot{s}_{\tau}$ is the tangential component of the relative velocity at the contact.
+- $s_{\tau, \text { max }}$ is the maximum relative tangential displacement at which particles begin to slide.
+- $m^{*}$ is the effective mass, defined in Equation 2.10 (p. 16).
+- $\eta_{\tau}$ is the tangential damping ratio, which is estimated in Rocky by means of:
+$$
+\begin{equation*}
+\eta_{\tau}=-\frac{\ln \varepsilon}{\sqrt{\ln ^{2} \varepsilon+\pi^{2}}} \tag{2.25}
+\end{equation*}
+$$
+where $\varepsilon$ is the coefficient of restitution for the respective materials interaction.
+The value of the maximum relative tangential displacement $s_{\tau, \text { max }}$ is determined in Rocky using the expression:
+$$
+\begin{equation*}
+s_{\tau, \max }=\mu\left(\frac{1-v_{1}}{2-v_{1}}+\frac{1-v_{2}}{2-v_{2}}\right)^{-1} s_{n} \tag{2.26}
+\end{equation*}
+$$
+where:
+- $v_{1}$ and $v_{2}$ are the Poisson's ratios of the two particles or the particle and the boundary, depending on the contact type.
+- $s_{n}$ is the normal overlap.
+
+It is worth noting that when $\left|s_{\tau}\right|_{>s_{\tau, \text { max }}}$, the parameter $\zeta$ turns to zero in Equation 2.24 (p.20). It is easy to show that the magnitude of the tangential force reduces to $\mu F_{n}$ in that case, and, therefore, the Mindlin-Deresiecz model becomes equivalent to the Coulomb limit model under that specific condition.
+
+The Mindlin-Deresiewicz model works only with the Hertzian spring-dashpot (p. 17) model. Moreover, the Mindlin-Deresiewicz model does not work properly with any rolling resistance model for shaped (non-spherical) particles. This is due to a known issue that can cause instabilities in the angle of repose. Therefore, when this model is selected in a problem with shaped particles, the rolling resistance must be disabled in the project.
+where $R^{*}$ is the effective particle radius, defined in Equation 2.15 (p. 18).
+For a given normal overlap $s_{n}$, is solved in Rocky to determine the corresponding value of $a$, in order to calculate the adhesive force using Equation 2.29 (p. 23).
+
+When the JKR model is enabled, the elastic part of the Hertzian normal force must be corrected, because the contact radius in the JKR model is different from the radius predicted by the Hertzian model. The corrected elastic force, expressed as a function of the radius of contact $a$, is given by:
+$$
+\begin{equation*}
+F_{n, e}=\frac{4 E^{*} a^{3}}{3 R^{*}} \tag{2.31}
+\end{equation*}
+$$
+
+The JKR model has a strong theoretical basis and is widely accepted for adhesive elastic spheres. Since the surface energy can be measured experimentally, this model could be used without calibration, in principle, for simulating perfect spheres. In any other case, calibration still will be needed. In Rocky, the JKR adhesive force model only works with the Hertzian spring-dashpot model (p. 17) model.
+
+\subsection*{2.3. Rolling resistance models}
+
+Rolling resistance is the common name used when a moment that opposes the rolling motion of a particle is introduced into the modeling. This moment is usually incorporated as a practical way to represent the effect of non-sphericity on rolling spheres or the effect of surface irregularities on other type of particles. Two rolling resistance models are available in Rocky, which are described in the following sections.
+
+\subsection*{2.3.1.Type A: constant moment}
+
+In this model, a constant moment is applied to the particle in order to represent rolling resistance. The mathematical expression for this moment is:
+$$
+\begin{equation*}
+\mathbf{M}_{r}=-\mu_{r}|\mathbf{r}| F_{n} \frac{\boldsymbol{\omega}}{|\boldsymbol{\omega}|} \tag{2.32}
+\end{equation*}
+$$
+where:
+- $\mu_{r}$ is the rolling resistance coefficient, defined in Rocky as a particle property listed simply as Rolling
+
+Resistance. Ai et al. [15] (p. 109) define this dimensionless parameter as the tangent of the maximum angle of a slope on which the rolling resistance moment counterbalances the moment produced by gravity in the particle.
+- $F_{n}$ is the contact normal force.
+- $\boldsymbol{\omega}$ is the particle angular velocity vector. The direction of the rolling resistance moment vector will coincide with the direction of this angular velocity.
+- $|\mathbf{r}|$ is the particle rolling radius, where $r$ is the vector joining the centroid of the particle and the contact point.
+
+The rolling resistance model type A only should be used in situations when a high angle of repose is needed without using adhesive force models.
+
+\subsection*{2.3.2.Type C : linear spring rolling limit}
+
+This is an elastic-plastic model that is the recommended one for most simulations that need to include the effects of rolling resistance. Models of this type usually include a viscous damping term in order to suppress oscillations. However, as Wensrich \& Katterfeld [16] (p. 109) argue, the proper choice of the rolling stiffness value provides a good behavior of the rolling resistance without the need of additional damping. This is the approach followed in Rocky, where the rolling stiffness is defined as:
+$$
+\begin{equation*}
+K_{r}=R_{r}^{2} K_{\tau} \tag{2.33}
+\end{equation*}
+$$
+where $K_{\tau}$ is the tangential stiffness, defined in Equation 2.19 (p.19), whereas $R_{r}$ is the rolling radius, given by:
+$$
+\frac{1}{R_{r}}=\left\{\begin{array}{cc}
+\frac{1}{\left|r_{1}\right|}+\frac{1}{\left|r_{r}\right|} \quad \text { for particle-particle contact }  \tag{2.34}\\
+\frac{1}{|r|} \quad \text { for particle-boundary contact }
+\end{array}\right.
+$$
+in which $r_{1}$ and $r_{2}$ are the rolling radii of the contacting particles, while $r$ is the rolling radius of a particle in contact with the boundary. The rolling radius vector is defined as the vector joining the centroid of the particle and the contact point at a given time.
+
+If the rolling resistance were purely elastic, the rolling resistance moment would be updated incrementally in the following way:
+$$
+\begin{equation*}
+\mathbf{M}_{r, e}^{t}=\mathbf{M}_{r}^{t-\Delta t}-K_{r} \boldsymbol{\omega}_{r e l} \Delta t \tag{2.35}
+\end{equation*}
+$$
+where:
+- $\mathbf{M}_{r}^{t-\Delta t}$ is the rolling resistance moment vector at the previous time.
+- $K_{r}$ is the rolling stiffness defined in Equation 2.33 (p. 25).
+- $\boldsymbol{\omega}_{\text {rel }}$ is the relative angular velocity vector, which is defined as the difference between the angular velocities of two contacting particles or the angular velocity of a particle on a boundary, as the case may be.
+- $\Delta t$ is the simulation timestep.
+
+The updated rolling resistance moment defined in Equation 2.35 (p.25) is not used directly in the motion equation for the particles. In the rolling resistance model type $C$, the magnitude of the rolling resistance moment is limited by the value which is achieved at a full mobilization rolling angle. The limiting value is:
+$$
+\begin{equation*}
+M_{r, \lim }=\mu_{r} R_{r} F_{n} \tag{2.36}
+\end{equation*}
+$$
+where:
+- $\mu_{r}$ is the rolling resistance coefficient, defined in Rocky as a particle property listed simply as Rolling
+
+Resistance. As stated previously, this dimensionless parameter is defined as the tangent of the maximum angle of a slope on which the rolling resistance moment counterbalances the moment produced by gravity in the particle.
+- $R_{r}$ is the rolling radius defined in Equation 2.34 (p. 25)
+- $F_{n}$ is the contact normal force.
+
+The final expression for the rolling resistance moment in model type C is:
+
+$$
+\begin{equation*}
+\mathbf{M}_\tau^t = \min\left( \left| \mathbf{M}_{r,e}^t \right|, M_{r,\text{lim}} \right) \frac{\mathbf{M}_{r,e}^t}{\left| \mathbf{M}_{r,e}^t \right|}
+\tag{2.37}
+\end{equation*}
+$$

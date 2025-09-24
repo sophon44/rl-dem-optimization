@@ -1,0 +1,104 @@
+# ==============================================================================
+# DEM OPTIMIZATION RL PROJECT - REQUIREMENTS
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# CORE SCIENTIFIC COMPUTING & NUMERICAL LIBRARIES
+# ------------------------------------------------------------------------------
+numpy==2.2.6                    # Core numerical computing library
+scipy==1.15.3                   # Scientific computing algorithms
+pandas==2.2.3                   # Data manipulation and analysis
+sympy==1.14.0                   # Symbolic mathematics
+mpmath==1.3.0                   # Multiple-precision arithmetic (sympy dependency)
+
+# ------------------------------------------------------------------------------
+# DEEP LEARNING & MACHINE LEARNING
+# ------------------------------------------------------------------------------
+torch==2.7.0                    # PyTorch deep learning framework
+# Note: NVIDIA CUDA packages are auto-installed with torch
+
+# ------------------------------------------------------------------------------
+# DATA VISUALIZATION
+# ------------------------------------------------------------------------------
+matplotlib==3.10.3              # Core plotting library
+seaborn==0.13.2                 # Statistical data visualization
+contourpy==1.3.2                # Contour calculations (matplotlib dependency)
+cycler==0.12.1                  # Color cycle utilities (matplotlib dependency)
+fonttools==4.58.1               # Font tools (matplotlib dependency)
+kiwisolver==1.4.8               # Layout solver (matplotlib dependency)
+pillow==11.2.1                  # Image processing library
+pyparsing==3.2.3                # Text parsing (matplotlib dependency)
+
+# ------------------------------------------------------------------------------
+# JUPYTER NOTEBOOK & INTERACTIVE COMPUTING
+# ------------------------------------------------------------------------------
+ipython==9.3.0                  # Enhanced interactive Python shell
+ipykernel==6.29.5               # Jupyter kernel for Python
+jupyter_client==8.6.3           # Jupyter protocol client
+jupyter_core==5.8.1             # Core Jupyter functionality
+# IPython dependencies:
+asttokens==3.0.0                # AST token utilities
+decorator==5.2.1                # Function decorators
+executing==2.2.0                # Code execution utilities
+jedi==0.19.2                    # Code completion
+matplotlib-inline==0.1.7        # Matplotlib backend for Jupyter
+parso==0.8.4                    # Python parser (jedi dependency)
+prompt_toolkit==3.0.51          # Command line interface library
+pure_eval==0.2.3                # Safe evaluation of expressions
+pygments==2.19.1                # Syntax highlighting
+stack-data==0.6.3               # Stack data extraction
+traitlets==5.14.3               # Configuration system
+wcwidth==0.2.13                 # Terminal width calculation
+
+# ------------------------------------------------------------------------------
+# SPECIALIZED LIBRARIES
+# ------------------------------------------------------------------------------
+networkx==3.5                   # Graph theory and network analysis
+numpy-stl==3.2.0                # STL file processing
+usd-core==25.5.1                # Universal Scene Description
+warp-lang==1.7.2                # High-performance computing
+
+# ------------------------------------------------------------------------------
+# SYSTEM UTILITIES & INFRASTRUCTURE
+# ------------------------------------------------------------------------------
+psutil==7.0.0                   # System and process monitoring
+debugpy==1.8.14                 # Python debugger
+filelock==3.18.0                # File locking utilities
+fsspec==2025.5.1                # File system interfaces
+packaging==25.0                 # Core packaging utilities
+platformdirs==4.3.8             # Platform-specific directories
+setuptools==80.9.0              # Python package development tools
+
+# ------------------------------------------------------------------------------
+# NETWORKING & COMMUNICATION
+# ------------------------------------------------------------------------------
+pyzmq==26.4.0                   # ZeroMQ messaging library
+tornado==6.5.1                  # Web framework and async networking
+comm==0.2.2                     # Communication utilities
+nest-asyncio==1.6.0             # Nested asyncio support
+
+# ------------------------------------------------------------------------------
+# DATE/TIME & UTILITIES
+# ------------------------------------------------------------------------------
+python-dateutil==2.9.0.post0   # Date/time utilities
+pytz==2025.2                    # Timezone definitions
+tzdata==2025.2                  # Timezone database
+six==1.17.0                     # Python 2/3 compatibility utilities
+python-utils==3.9.1             # General Python utilities
+typing_extensions==4.14.0       # Extended typing support
+
+# ------------------------------------------------------------------------------
+# GUI & GRAPHICS
+# ------------------------------------------------------------------------------
+pyglet==2.1.6                   # Cross-platform windowing and multimedia
+
+# ------------------------------------------------------------------------------
+# TERMINAL & CONSOLE
+# ------------------------------------------------------------------------------
+colorama==0.4.6                 # Cross-platform colored terminal text
+
+# ------------------------------------------------------------------------------
+# TEMPLATE PROCESSING
+# ------------------------------------------------------------------------------
+Jinja2==3.1.6                   # Template engine
+MarkupSafe==3.0.2               # Safe string handling (Jinja2 dependency)

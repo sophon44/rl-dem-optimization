@@ -1,0 +1,40 @@
+{
+    "material": {
+        "density": 509,
+        "youngs_modulus": 8.7e6,
+        "boundary_youngs_modulus": 2e7,
+        "poisson_ratio": 0.3,
+        "restitution": 0.135,
+        "rolling_resistance_coefficient": 0.1,
+        "tangential_stiffness_ratio": 1.0
+    },
+    "adhesion": {
+        "enable_jkr": true,
+        "surface_energy": 9.7e-06
+    },
+    "contact": {
+        "boundary_friction_static": 0.2,
+        "boundary_friction_dynamic": 0.2,
+        "particle_friction_static": 0.2,
+        "particle_friction_dynamic": 0.2
+    },
+    "particle": {
+        "mean_radius": 0.0003,
+        "std_radius": 0.0000
+    },
+    "ring_shear_test": {
+        "cell_radius": 0.046,
+        "cell_height": 0.022,
+        "fill_height": 0.018,
+        "normal_stress": 10000,
+        "shear_rate": 0.1,
+        "test_duration": 3.0,
+        "use_quarter_slice": true,
+        "angle_min": 0.0,
+        "angle_max": 1.5708
+    },
+    "simulation": {
+        "timestep": 1e-6,
+        "frame_dt": 0.0016667
+    }
+}

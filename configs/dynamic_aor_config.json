@@ -1,0 +1,38 @@
+{
+    "material": {
+        "density": 2500,
+        "youngs_modulus": 5e7,
+        "boundary_youngs_modulus": 1e11,
+        "poisson_ratio": 0.3,
+        "restitution": 0.2,
+        "rolling_resistance_coefficient": 0.5,
+        "tangential_stiffness_ratio": 1.0
+    },
+    "contact": {
+        "boundary_friction_static": 0.5,
+        "boundary_friction_dynamic": 0.5,
+        "particle_friction_static": 0.5,
+        "particle_friction_dynamic": 0.5
+    },
+    "particle": {
+        "mean_radius": 0.00075,
+        "std_radius": 0.0
+    },
+    "drum": {
+        "radius": 0.0425,
+        "width": 0.02,
+        "angular_velocity": 1.0,
+        "periodic_width": 0.02
+    },
+    "fill": {
+        "fraction": 0.64
+    },
+    "simulation": {
+        "timestep": 1e-6,
+        "frame_dt": 0.016667
+    },
+    "adhesion": {
+        "enable_jkr": false,
+        "surface_energy": 0.0
+    }
+}

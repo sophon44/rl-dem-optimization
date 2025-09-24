@@ -1,0 +1,15 @@
+# Parameter bounds for DEM calibration
+# Format: parameter_name: [min_value, max_value]
+
+# Material properties
+youngs_modulus: [1.0e6, 1.0e8]
+poisson_ratio: [0.1, 0.45]
+restitution: [0.1, 0.9]
+rolling_resistance: [0.0, 1.0]
+tangential_stiffness_ratio: [0.1, 0.9]
+
+# Friction parameters
+boundary_friction_static: [0.1, 0.9]
+boundary_friction_dynamic: [0.1, 0.9]
+particle_friction_static: [0.1, 0.9]
+particle_friction_dynamic: [0.1, 0.9] 

@@ -1,0 +1,54 @@
+# RL Training Configuration
+
+# Environment settings
+environment:
+  static_angle_target: 25.7  # Target static angle of repose in degrees
+  dynamic_angle_target: 30.6  # Target dynamic angle of repose in degrees
+  sim_duration_static: 6.0  # Simulation duration for static test
+  sim_duration_dynamic: 4.0  # Simulation duration for dynamic test
+  particle_mean_radius: 0.0045
+  particle_std_radius: 0.0001
+  use_rayleigh_timestep: false
+  timestep: 1e-5  # Fixed simulation timestep in seconds (overrides config files)
+  device: "cuda:0"
+
+# Training settings
+training:
+  algorithm: "PPO"  # Options: PPO, A2C, SAC
+  total_timesteps: 25
+  n_envs: 1  # Number of parallel environments (limited by GPU)
+  seed: 42
+  
+# PPO specific settings
+ppo:
+  learning_rate: 0.0003
+  n_steps: 5           # Collect 5 steps per batch (smaller than total_timesteps)
+  batch_size: 5        # Match batch_size to n_steps for small runs
+  n_epochs: 2          # Fewer epochs for quick testing
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  
+# Action space settings
+action:
+  type: "continuous"  # Options: discrete, continuous
+  step_size: 0.05  # For discrete actions (fraction of parameter range)
+  max_change: 0.1  # For continuous actions
+
+# Reward settings
+reward:
+  static_weight: 0.5
+  dynamic_weight: 0.5
+  tolerance: 1.0  # Degrees
+  success_bonus: 20.0
+  consistency_bonus: 5.0
+  penalty_unphysical: -100.0
+
+# Logging settings
+logging:
+  use_wandb: true
+  project_name: "dem-calibration"
+  log_interval: 10
+  save_interval: 100
+  save_path: "./saved_models/" 

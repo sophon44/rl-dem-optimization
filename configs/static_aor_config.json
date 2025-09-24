@@ -1,0 +1,46 @@
+{
+    "material": {
+        "density": 2500,
+        "youngs_modulus": 5e7,
+        "boundary_youngs_modulus": 1e11,
+        "poisson_ratio": 0.4,
+        "restitution": 0.3,
+        "rolling_resistance_coefficient": 0.3,
+        "tangential_stiffness_ratio": 1.0
+    },
+    "adhesion": {
+        "enable_jkr": false,
+        "surface_energy": 10.0
+    },
+    "contact": {
+        "boundary_friction_static": 0.6,
+        "boundary_friction_dynamic": 0.5,
+        "particle_friction_static": 0.6,
+        "particle_friction_dynamic": 0.5
+    },
+    "particle": {
+        "mean_radius": 0.0045,
+        "std_radius": 0.0002,
+        "grid_size_xy": 20,
+        "num_layers": 15,
+        "injection_height": 0.5
+    },
+    "particle_injection": {
+        "inlet_location": [0.0, 0.28, 0.0],
+        "inlet_radius": 0.145,
+        "mass_flow_rate": 24,
+        "start_time": 0.0,
+        "end_time": 1.8
+    },
+    "mesh_movement": {
+        "initial_position": [0.0, 0.0, 0.0],
+        "start_time": 2.5,
+        "end_time": 3.0,
+        "linear_velocity": [0.0, 0.3, 0.0],
+        "angular_velocity": [0.0, 0.0, 0.0]
+    },
+    "simulation": {
+        "timestep": 5e-7,
+        "frame_dt": 0.016667
+    }
+}
